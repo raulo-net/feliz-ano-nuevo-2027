@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Feliz Año Nuevo 2027 — Raul Cejas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; background: #020408; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .stage {
+    position: relative; width: min(100vw, 56.25vh); height: min(100vh, 177.78vw);
+    background: radial-gradient(circle at 50% 42%, #0c1728 0%, #050a14 55%, #020408 100%);
+    overflow: hidden; box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+    border: 1px solid rgba(245, 201, 106, 0.35); perspective: 760px;
+  }
+  .frame-gold {
+    position: absolute; inset: 14px; border: 1.5px solid rgba(245, 201, 106, 0.55);
+    pointer-events: none; z-index: 20;
+  }
+  .frame-gold::before {
+    content: ""; position: absolute; inset: 5px; border: 1px solid rgba(245, 201, 106, 0.28);
+  }
+  canvas#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+    .hero-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 38px;
+    pointer-events: none;
+    z-index: 6;
+    transform-style: preserve-3d;
+  }
+  .greeting {
+    font-size: clamp(16px, 4.7vw, 24px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: #fff6dc;
+    text-align: center;
+    text-shadow: 0 2px 14px rgba(245, 201, 106, 0.55);
+    margin-bottom: 18%;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .greeting.show { opacity: 1; transform: translateY(0); }
+  .year-2027 {
+    font-size: clamp(68px, 21vw, 112px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 0.95;
+    background: linear-gradient(180deg, #fff5cf 0%, #f4c45c 46%, #a87420 78%, #ffe194 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 22px rgba(245, 201, 106, 0.45));
+    opacity: 0;
+    transform: translateZ(-540px) scale(0.24);
+    will-change: transform, opacity;
+  }
+  .year-2027.advance {
+    transition: transform 4.6s cubic-bezier(0.18, 0.72, 0.24, 1), opacity 1.1s ease;
+    opacity: 1;
+    transform: translateZ(0px) scale(1);
+  }
+  .epigraph-wrap {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 36%;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 8;
+    perspective: 520px;
+  }
+  .epigraph-3d {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(19px, 5.2vw, 27px);
+    line-height: 1.28;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #fff6dc;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9), 0 0 16px rgba(77, 232, 255, 0.25);
+    padding: 6px 10px;
+    opacity: 0;
+    transform: translateY(150px) rotateX(34deg) scale(0.92);
+    transform-origin: center bottom;
+    will-change: transform, opacity;
+  }
+  .epigraph-3d.rise {
+    transition: transform 3.8s cubic-bezier(0.16, 0.78, 0.22, 1), opacity 1.2s ease;
+    opacity: 1;
+    transform: translateY(0px) rotateX(22deg) scale(1);
+  }
+  .pcb-wrap {
+    position: absolute; left: 6%; right: 6%; bottom: 6.2%; z-index: 12; opacity: 0;
+    transform: translateY(34px) scale(0.95);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none;
+  }
+  .pcb-wrap.show { opacity: 1; transform: translateY(0) scale(1); }
+  .pcb-board {
+    position: relative; width: 100%; padding: 16px 18px; border-radius: 8px;
+    background: linear-gradient(135deg, #1a6d38 0%, #115229 48%, #0c3d1e 100%);
+    border: 2px solid #2b8f4e;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 8px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+  }
+  .pcb-traces { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.72; pointer-events: none; }
+  .mount-hole {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    background: #08120c; border: 2.5px solid #d4af5a; box-shadow: inset 0 0 2px #000; z-index: 2;
+  }
+  .mh-tl { top: 6px; left: 6px; }
+  .mh-tr { top: 6px; right: 6px; }
+  .mh-bl { bottom: 6px; left: 6px; }
+  .mh-br { bottom: 6px; right: 6px; }
+  .lcd-bezel {
+    position: relative; z-index: 3; background: #171d1a; padding: 5px; border-radius: 5px;
+    border: 1.5px solid #3f4b44; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+  }
+  .lcd-screen {
+    position: relative; background: linear-gradient(180deg, #9fa892 0%, #949d87 52%, #8b947e 100%);
+    border-radius: 3px; padding: 9px 10px 8px; min-height: 62px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    box-shadow: inset 0 2px 7px rgba(25, 32, 20, 0.48), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+  }
+  .lcd-screen::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(30, 38, 24, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 38, 24, 0.04) 1px, transparent 1px);
+    background-size: 3px 3px; pointer-events: none;
+  }
+  .lcd-name-svg { width: 94%; height: 24px; display: block; position: relative; z-index: 1; }
+  .lcd-subtitle {
+    position: relative; z-index: 1; font-family: "Courier New", Consolas, monospace;
+    font-size: clamp(11px, 3.15vw, 14px); font-weight: 800; letter-spacing: 0.12em;
+    color: #161d14; opacity: 0; text-shadow: 1px 1px 0 rgba(25, 34, 20, 0.16); white-space: nowrap;
+  }
+  .lcd-subtitle.show { opacity: 1; }
+  .lcd-blink { animation: lcdFlash 0.22s steps(1, end) 2; }
+  @keyframes lcdFlash { 0% { opacity: 1; } 45% { opacity: 0.14; } 100% { opacity: 1; } }
+  .controls { position: fixed; bottom: 12px; right: 12px; z-index: 40; }
+  .btn-play {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(8, 14, 24, 0.82); color: #f5c96a;
+    border: 1px solid rgba(245, 201, 106, 0.65); border-radius: 999px;
+    padding: 8px 15px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+    cursor: pointer; backdrop-filter: blur(6px);
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="frame-gold"></div>
+    <div class="hero-layer">
+      <div class="greeting" id="greeting">¡Feliz Año Nuevo!</div>
+      <div class="year-2027" id="year2027">2027</div>
+    </div>
+    <div class="epigraph-wrap">
+      <div class="epigraph-3d" id="epigraph">por un Año de<br>Grandes Ideas e<br>Inteligencia Compartida</div>
+    </div>
+    <div class="pcb-wrap" id="pcbWrap">
+      <div class="pcb-board">
+        <span class="mount-hole mh-tl"></span>
+        <span class="mount-hole mh-tr"></span>
+        <span class="mount-hole mh-bl"></span>
+        <span class="mount-hole mh-br"></span>
+        <svg class="pcb-traces" viewBox="0 0 360 110" preserveAspectRatio="none">
+          <g stroke="#d4af5a" stroke-width="1.35" fill="none" stroke-linecap="round">
+            <path d="M0,18 L48,18 L66,36 L120,36"/>
+            <path d="M0,30 L40,30 L60,50 L110,50"/>
+            <path d="M0,88 L56,88 L74,70 L132,70"/>
+            <path d="M22,110 L22,74 L44,52"/>
+            <path d="M360,20 L312,20 L292,40 L240,40"/>
+            <path d="M360,34 L320,34 L300,54 L250,54"/>
+            <path d="M360,86 L304,86 L284,66 L228,66"/>
+            <path d="M336,0 L336,38 L314,60"/>
+            <path d="M84,0 L84,22 L106,44"/>
+            <path d="M276,0 L276,22 L254,44"/>
+            <path d="M96,110 L96,88 L118,66"/>
+            <path d="M264,110 L264,88 L242,66"/>
+          </g>
+          <g fill="#0c3d1e" stroke="#e2c275" stroke-width="1.4">
+            <circle cx="48" cy="18" r="2.7"/><circle cx="40" cy="30" r="2.7"/>
+            <circle cx="56" cy="88" r="2.7"/><circle cx="44" cy="52" r="2.7"/>
+            <circle cx="312" cy="20" r="2.7"/><circle cx="320" cy="34" r="2.7"/>
+            <circle cx="304" cy="86" r="2.7"/><circle cx="314" cy="60" r="2.7"/>
+            <circle cx="84" cy="22" r="2.7"/><circle cx="276" cy="22" r="2.7"/>
+            <circle cx="96" cy="88" r="2.7"/><circle cx="264" cy="88" r="2.7"/>
+          </g>
+        </svg>
+        <div class="lcd-bezel">
+          <div class="lcd-screen" id="lcdScreen">
+            <svg class="lcd-name-svg" id="lcdNameSvg" viewBox="0 0 320 34" aria-label="Raul Cejas"></svg>
+            <div class="lcd-subtitle" id="lcdSubtitle">SISTEMAS Y PROCESOS IA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+  <button type="button" class="btn-play" id="btnPlay">▶ Play</button>
+  </div>
+  <script>
+(function () {
+  var canvas = document.getElementById("scene");
+  var ctx = canvas.getContext("2d");
+  var greetingEl = document.getElementById("greeting");
+  var yearEl = document.getElementById("year2027");
+  var epigraphEl = document.getElementById("epigraph");
+  var pcbWrap = document.getElementById("pcbWrap");
+  var lcdScreen = document.getElementById("lcdScreen");
+  var lcdNameSvg = document.getElementById("lcdNameSvg");
+  var lcdSubtitle = document.getElementById("lcdSubtitle");
+  var btnPlay = document.getElementById("btnPlay");
+  var W = 0, H = 0, DPR = 1;
+  var particles = [];
+  var timers = [];
+  var audioCtx = null;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function drawDatacenter(t) {
+    ctx.clearRect(0, 0, W, H);
+    var vx = W * 0.5;
+    var vy = H * 0.43;
+    var bg = ctx.createRadialGradient(vx, vy, 8, vx, vy, H * 0.72);
+    bg.addColorStop(0, "#12243e");
+    bg.addColorStop(0.38, "#07101f");
+    bg.addColorStop(1, "#02050b");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var floor = ctx.createLinearGradient(0, vy, 0, H);
+    floor.addColorStop(0, "#050b14");
+    floor.addColorStop(0.5, "#081222");
+    floor.addColorStop(1, "#03070f");
+    ctx.fillStyle = floor;
+    ctx.beginPath();
+    ctx.moveTo(vx - W * 0.11, vy + H * 0.08);
+    ctx.lineTo(vx + W * 0.11, vy + H * 0.08);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    var cols = 8;
+    var sides = [-1, 1];
+    for (var i = 0; i < cols; i++) {
+      var p0 = Math.pow(i / cols, 1.55);
+      var p1 = Math.pow((i + 0.88) / cols, 1.55);
+      for (var sIdx = 0; sIdx < sides.length; sIdx++) {
+        var side = sides[sIdx];
+        var x0 = vx + side * (W * 0.11 + p0 * W * 0.43);
+        var x1 = vx + side * (W * 0.11 + p1 * W * 0.43);
+        var top0 = vy - (H * 0.13 + p0 * H * 0.36);
+        var bot0 = vy + (H * 0.08 + p0 * H * 0.44);
+        var top1 = vy - (H * 0.13 + p1 * H * 0.36);
+        var bot1 = vy + (H * 0.08 + p1 * H * 0.44);
+        ctx.fillStyle = "#080f1c";
+        ctx.strokeStyle = "rgba(130, 175, 220, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0, top0);
+        ctx.lineTo(x1, top1);
+        ctx.lineTo(x1, bot1);
+        ctx.lineTo(x0, bot0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        var isGold = (i + (side > 0 ? 1 : 0)) % 2 === 0;
+        var pulse = 0.55 + 0.45 * Math.sin(t * 0.0024 + i * 0.9 + side);
+        ctx.strokeStyle = isGold
+          ? "rgba(245, 201, 106, " + (0.42 * pulse) + ")"
+          : "rgba(77, 232, 255, " + (0.42 * pulse) + ")";
+        ctx.lineWidth = 1.4 + p1 * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x1, top1 + 4);
+        ctx.lineTo(x1, bot1 - 4);
+        ctx.stroke();
+
+        for (var r = 1; r < 9; r++) {
+          var f = r / 9;
+          var mx = (x0 + x1) * 0.5;
+          var my = top0 + (bot0 - top0) * f;
+          if (Math.sin(t * 0.005 + i * 3.1 + r * 1.7 + side * 2) > 0.25) {
+            ctx.fillStyle = isGold ? "rgba(255, 222, 138, 0.65)" : "rgba(92, 236, 255, 0.65)";
+            ctx.fillRect(mx - 1.2, my - 1, 2.4 + p0 * 1.8, 1.5);
+          }
+        }
+      }
+    }
+
+    ctx.strokeStyle = "rgba(245, 201, 106, 0.14)";
+    ctx.lineWidth = 1;
+    var lanes = [-0.18, 0, 0.18];
+    for (var l = 0; l < lanes.length; l++) {
+      var offset = lanes[l];
+      ctx.beginPath();
+      ctx.moveTo(vx + offset * W * 0.22, vy + H * 0.08);
+      ctx.lineTo(vx + offset * W * 1.8, H);
+      ctx.stroke();
+    }
+  }
+
+  function spawnBurst(cx, cy, color, count) {
+    for (var i = 0; i < count; i++) {
+      var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+      var spd = 1.1 + Math.random() * 3.1;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.35,
+        alpha: 1,
+        decay: 0.011 + Math.random() * 0.01,
+        size: 1.4 + Math.random() * 2.1,
+        color: color
+      });
+    }
+  }
+
+  function updateParticles() {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.032;
+      p.vx *= 0.985;
+      p.alpha -= p.decay;
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  var SEG_MAP = {
+    R: ["a", "b", "f", "e", "g1", "g2", "dr"],
+    A: ["a", "b", "c", "e", "f", "g1", "g2"],
+    U: ["b", "c", "d", "e", "f"],
+    L: ["d", "e", "f"],
+    C: ["a", "d", "e", "f"],
+    E: ["a", "d", "e", "f", "g1", "g2"],
+    J: ["b", "c", "d", "e"],
+    S: ["a", "c", "d", "f", "g1", "g2"]
+  };
+
+  function segPath(s) {
+    if (s === "a") return "M3,2 L17,2 L14,5 L6,5 Z";
+    if (s === "b") return "M18,3 L18,14 L15,12 L15,6 Z";
+    if (s === "c") return "M18,16 L18,27 L15,24 L15,18 Z";
+    if (s === "d") return "M3,28 L17,28 L14,25 L6,25 Z";
+    if (s === "e") return "M2,16 L2,27 L5,24 L5,18 Z";
+    if (s === "f") return "M2,3 L2,14 L5,12 L5,6 Z";
+    if (s === "g1") return "M3,15 L10,13.6 L10,16.4 Z";
+    if (s === "g2") return "M17,15 L10,13.6 L10,16.4 Z";
+    if (s === "dr") return "M10,16.5 L15.5,25 L12.5,25.5 L8.2,17.8 Z";
+    return "";
+  }
+
+  var ALL_SEGS = ["a", "b", "c", "d", "e", "f", "g1", "g2", "dr"];
+  var NAME_TEXT = "RAUL CEJAS";
+  var charGroups = [];
+
+  function buildLcdName() {
+    lcdNameSvg.innerHTML = "";
+    charGroups = [];
+    var ns = "http" + "://" + "www." + "w3" + ".org/2000/svg";
+    var step = 28;
+    var totalW = NAME_TEXT.length * step;
+    var startX = (320 - totalW) * 0.5 + 4;
+    for (var i = 0; i < NAME_TEXT.length; i++) {
+      var ch = NAME_TEXT.charAt(i);
+      var g = document.createElementNS(ns, "g");
+      g.setAttribute("transform", "translate(" + (startX + i * step) + ", 2) scale(0.95, 0.86)");
+      for (var j = 0; j < ALL_SEGS.length; j++) {
+        var segName = ALL_SEGS[j];
+        if (segName === "dr") continue;
+        var ghost = document.createElementNS(ns, "path");
+        ghost.setAttribute("d", segPath(segName));
+        ghost.setAttribute("fill", "rgba(22, 30, 18, 0.08)");
+        g.appendChild(ghost);
+      }
+      var activeGroup = document.createElementNS(ns, "g");
+      activeGroup.style.opacity = "0";
+      var activeSegs = SEG_MAP[ch] || [];
+      for (var k = 0; k < activeSegs.length; k++) {
+        var p = document.createElementNS(ns, "path");
+        p.setAttribute("d", segPath(activeSegs[k]));
+        p.setAttribute("fill", "#151c12");
+        activeGroup.appendChild(p);
+      }
+      g.appendChild(activeGroup);
+      lcdNameSvg.appendChild(g);
+      charGroups.push(activeGroup);
+    }
+  }
+  buildLcdName();
+
+  function playSubtleChime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var now = audioCtx.currentTime;
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      for (var idx = 0; idx < notes.length; idx++) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[idx], now + idx * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.38);
+      }
+    } catch (err) {}
+  }
+
+  function later(fn, ms) {
+    timers.push(setTimeout(fn, ms));
+  }
+
+  function clearTimers() {
+    for (var i = 0; i < timers.length; i++) {
+      clearTimeout(timers[i]);
+    }
+    timers = [];
+  }
+
+  function runSequence() {
+    clearTimers();
+    particles = [];
+    greetingEl.classList.remove("show");
+    yearEl.classList.remove("advance");
+    epigraphEl.classList.remove("rise");
+    pcbWrap.classList.remove("show");
+    lcdSubtitle.classList.remove("show");
+    lcdScreen.classList.remove("lcd-blink");
+    for (var i = 0; i < charGroups.length; i++) {
+      charGroups[i].style.opacity = "0";
+    }
+    void yearEl.offsetWidth;
+
+    later(function () {
+      greetingEl.classList.add("show");
+      yearEl.classList.add("advance");
+    }, 120);
+
+    later(function () {
+      spawnBurst(W * 0.32, H * 0.25, "#f5c96a", 42);
+      spawnBurst(W * 0.68, H * 0.23, "#4de8ff", 42);
+      epigraphEl.classList.add("rise");
+    }, 4700);
+
+    later(function () {
+      spawnBurst(W * 0.5, H * 0.19, "#ffe9a3", 48);
+    }, 5250);
+
+    later(function () {
+      pcbWrap.classList.add("show");
+    }, 7600);
+
+    for (var c = 0; c < charGroups.length; c++) {
+      (function (index) {
+        later(function () {
+          charGroups[index].style.opacity = "1";
+        }, 8100 + index * 140);
+      })(c);
+    }
+
+
+    var nameDoneAt = 8100 + charGroups.length * 140;
+    later(function () {
+      lcdSubtitle.classList.add("show");
+      lcdScreen.classList.add("lcd-blink");
+      playSubtleChime();
+    }, nameDoneAt + 280);
+  }
+
+  function loop(t) {
+    drawDatacenter(t);
+    updateParticles();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  btnPlay.addEventListener("click", function () {
+    playSubtleChime();
+    runSequence();
+  });
+
+  runSequence();
+})();
+</script>
+</body>
+</html>
