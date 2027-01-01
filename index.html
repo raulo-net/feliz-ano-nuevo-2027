@@ -26,7 +26,7 @@
   }
   canvas#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
-    .hero-layer {
+  .hero-layer {
     position: absolute;
     inset: 0;
     display: flex;
@@ -39,19 +39,21 @@
     transform-style: preserve-3d;
   }
   .greeting {
-    font-size: clamp(16px, 4.7vw, 24px);
-    letter-spacing: 0.14em;
+    font-size: clamp(21px, 6.2vw, 31px);
+    letter-spacing: 0.13em;
     text-transform: uppercase;
-    font-weight: 600;
+    font-weight: 700;
     color: #fff6dc;
     text-align: center;
-    text-shadow: 0 2px 14px rgba(245, 201, 106, 0.55);
-    margin-bottom: 18%;
+    padding: 0 12px;
+    text-shadow: 0 2px 16px rgba(245, 201, 106, 0.6);
+    margin-bottom: 14%;
     opacity: 0;
     transform: translateY(10px);
     transition: opacity 0.9s ease, transform 0.9s ease;
   }
   .greeting.show { opacity: 1; transform: translateY(0); }
+
   .year-2027 {
     font-size: clamp(68px, 21vw, 112px);
     font-weight: 900;
@@ -147,7 +149,14 @@
     font-size: clamp(11px, 3.15vw, 14px); font-weight: 800; letter-spacing: 0.12em;
     color: #161d14; opacity: 0; text-shadow: 1px 1px 0 rgba(25, 34, 20, 0.16); white-space: nowrap;
   }
-  .lcd-subtitle.show { opacity: 1; }
+  .lcd-subtitle.show {
+    opacity: 1;
+    animation: subtitleBlink 1.15s steps(1, end) infinite;
+  }
+  @keyframes subtitleBlink {
+    0%, 62% { opacity: 1; }
+    63%, 100% { opacity: 0.18; }
+  }
   .lcd-blink { animation: lcdFlash 0.22s steps(1, end) 2; }
   @keyframes lcdFlash { 0% { opacity: 1; } 45% { opacity: 0.14; } 100% { opacity: 1; } }
   .controls { position: fixed; bottom: 12px; right: 12px; z-index: 40; }
@@ -211,7 +220,7 @@
     </div>
   </div>
   <div class="controls">
-  <button type="button" class="btn-play" id="btnPlay">▶ Play</button>
+    <button type="button" class="btn-play" id="btnPlay">▶ Play</button>
   </div>
   <script>
 (function () {
@@ -429,26 +438,162 @@
   }
   buildLcdName();
 
-  function playSubtleChime() {
+  /* Audio sintetizado (Web Audio API) */
+  function ensureAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playSoundtrack() {
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      var now = audioCtx.currentTime;
-      var notes = [523.25, 659.25, 783.99, 1046.5];
-      for (var idx = 0; idx < notes.length; idx++) {
-        var osc = audioCtx.createOscillator();
-        var gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(notes[idx], now + idx * 0.09);
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.09 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + idx * 0.09);
-        osc.stop(now + idx * 0.09 + 0.38);
+      var ac = ensureAudio();
+      if (!ac) return;
+      var now = ac.currentTime;
+
+      var master = ac.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.32, now + 0.8);
+      master.gain.setValueAtTime(0.32, now + 8.6);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 11.4);
+      master.connect(ac.destination);
+
+      var chords = [
+        { t: 0.0, d: 3.1, freqs: [130.81, 196.00, 246.94, 329.63] },
+        { t: 2.9, d: 3.0, freqs: [110.00, 164.81, 220.00, 261.63] },
+        { t: 5.6, d: 2.9, freqs: [174.61, 220.00, 261.63, 329.63] },
+        { t: 8.2, d: 3.2, freqs: [196.00, 246.94, 293.66, 392.00] }
+      ];
+
+      chords.forEach(function (ch) {
+        ch.freqs.forEach(function (f, idx) {
+          var osc = ac.createOscillator();
+          var g = ac.createGain();
+          var flt = ac.createBiquadFilter();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, now + ch.t);
+          flt.type = "lowpass";
+          flt.frequency.setValueAtTime(650, now + ch.t);
+          flt.frequency.linearRampToValueAtTime(1400, now + ch.t + ch.d * 0.5);
+          g.gain.setValueAtTime(0.0001, now + ch.t);
+          g.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.075, now + ch.t + 0.55);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + ch.t + ch.d);
+          osc.connect(flt);
+          flt.connect(g);
+          g.connect(master);
+          osc.start(now + ch.t);
+          osc.stop(now + ch.t + ch.d + 0.05);
+        });
+      });
+
+      var arp = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 440.00, 523.25, 659.25, 587.33, 493.88];
+      for (var i = 0; i < 16; i++) {
+        var at = now + 0.35 + i * 0.27;
+        var aOsc = ac.createOscillator();
+        var aGain = ac.createGain();
+        aOsc.type = "sine";
+        aOsc.frequency.setValueAtTime(arp[i % arp.length], at);
+        aGain.gain.setValueAtTime(0.0001, at);
+        aGain.gain.exponentialRampToValueAtTime(0.04, at + 0.02);
+        aGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.24);
+        aOsc.connect(aGain);
+        aGain.connect(master);
+        aOsc.start(at);
+        aOsc.stop(at + 0.26);
+      }
+    } catch (err) {}
+  }
+
+  function playFireworkPop(delaySec) {
+    try {
+      var ac = ensureAudio();
+      if (!ac) return;
+      var t = ac.currentTime + (delaySec || 0);
+      var bufSize = ac.sampleRate * 0.35;
+      var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2.2);
+      }
+      var src = ac.createBufferSource();
+      src.buffer = buf;
+      var flt = ac.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.setValueAtTime(900, t);
+      flt.Q.setValueAtTime(0.7, t);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(ac.destination);
+      src.start(t);
+    } catch (err) {}
+  }
+
+  /* Campana metálica individual con armónicos de bronce */
+  function strikeBell(ac, dest, freq, startTime, duration, volume) {
+    var partials = [
+      { ratio: 0.5,  amp: 0.35, dec: 1.0 },
+      { ratio: 1.0,  amp: 1.00, dec: 1.0 },
+      { ratio: 1.2,  amp: 0.45, dec: 0.8 },
+      { ratio: 1.5,  amp: 0.30, dec: 0.65 },
+      { ratio: 2.0,  amp: 0.55, dec: 0.55 },
+      { ratio: 2.756, amp: 0.25, dec: 0.35 },
+      { ratio: 4.07, amp: 0.14, dec: 0.22 }
+    ];
+    for (var i = 0; i < partials.length; i++) {
+      var p = partials[i];
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * p.ratio, startTime);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(volume * p.amp, startTime + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * p.dec);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(startTime);
+      osc.stop(startTime + duration * p.dec + 0.05);
+    }
+  }
+
+  /* Campanas de fin de año al finalizar el encendido del LCD */
+  function playNewYearBells() {
+    try {
+      var ac = ensureAudio();
+      if (!ac) return;
+      var now = ac.currentTime;
+
+      var master = ac.createGain();
+      master.gain.setValueAtTime(0.45, now);
+      master.connect(ac.destination);
+
+      // Motivo clásico de campanario / fin de año (Do5 - Sol4 - La4 - Mi4, luego repique)
+      var sequence = [
+        { f: 659.25, t: 0.00, d: 2.8, v: 0.16 }, // E5
+        { f: 523.25, t: 0.55, d: 2.8, v: 0.16 }, // C5
+        { f: 587.33, t: 1.10, d: 2.8, v: 0.16 }, // D5
+        { f: 392.00, t: 1.65, d: 3.4, v: 0.20 }, // G4
+
+        { f: 392.00, t: 2.75, d: 2.8, v: 0.17 }, // G4
+        { f: 587.33, t: 3.30, d: 2.8, v: 0.17 }, // D5
+        { f: 659.25, t: 3.85, d: 2.8, v: 0.17 }, // E5
+        { f: 523.25, t: 4.40, d: 4.2, v: 0.22 }, // C5
+
+        // Repique final festivo
+        { f: 1046.50, t: 5.50, d: 2.6, v: 0.10 },
+        { f: 783.99,  t: 5.95, d: 2.6, v: 0.11 },
+        { f: 659.25,  t: 6.40, d: 2.8, v: 0.12 },
+        { f: 523.25,  t: 6.85, d: 5.0, v: 0.22 },
+        { f: 261.63,  t: 6.85, d: 5.5, v: 0.16 }
+      ];
+
+      for (var i = 0; i < sequence.length; i++) {
+        var s = sequence[i];
+        strikeBell(ac, master, s.f, now + s.t, s.d, s.v);
       }
     } catch (err) {}
   }
@@ -464,7 +609,7 @@
     timers = [];
   }
 
-  function runSequence() {
+  function runSequence(withAudio) {
     clearTimers();
     particles = [];
     greetingEl.classList.remove("show");
@@ -478,6 +623,10 @@
     }
     void yearEl.offsetWidth;
 
+    if (withAudio) {
+      playSoundtrack();
+    }
+
     later(function () {
       greetingEl.classList.add("show");
       yearEl.classList.add("advance");
@@ -486,11 +635,13 @@
     later(function () {
       spawnBurst(W * 0.32, H * 0.25, "#f5c96a", 42);
       spawnBurst(W * 0.68, H * 0.23, "#4de8ff", 42);
+      if (withAudio) playFireworkPop(0);
       epigraphEl.classList.add("rise");
     }, 4700);
 
     later(function () {
       spawnBurst(W * 0.5, H * 0.19, "#ffe9a3", 48);
+      if (withAudio) playFireworkPop(0);
     }, 5250);
 
     later(function () {
@@ -505,12 +656,13 @@
       })(c);
     }
 
-
     var nameDoneAt = 8100 + charGroups.length * 140;
     later(function () {
       lcdSubtitle.classList.add("show");
       lcdScreen.classList.add("lcd-blink");
-      playSubtleChime();
+      if (withAudio) {
+        playNewYearBells();
+      }
     }, nameDoneAt + 280);
   }
 
@@ -522,11 +674,10 @@
   requestAnimationFrame(loop);
 
   btnPlay.addEventListener("click", function () {
-    playSubtleChime();
-    runSequence();
+    runSequence(true);
   });
 
-  runSequence();
+  runSequence(false);
 })();
 </script>
 </body>
